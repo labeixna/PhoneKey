@@ -1,0 +1,23 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors / IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Rust / Tauri
+target/
+**/*.rs.bk
+*.pdb
+
+# Node / Frontend
+node_modules/
+dist/
+.env
+.env.local
+
+# Cloudflare Wrangler
+.wrangler/

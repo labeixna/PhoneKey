@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f7f5f0" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>PhoneKey</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- ==================== PC VIEW ==================== -->
+      <main id="view-pc" class="view hidden">
+        <div class="pc-container">
+          <header class="pc-header">
+            <div class="brand-mark">
+              <span class="brand-dot"></span>
+              <span class="brand-name">PhoneKey</span>
+            </div>
+            <button id="btn-switch-to-mobile" class="ghost-btn" type="button">
+              スマホ操作画面を開く
+            </button>
+          </header>
+
+          <section class="hero-card card">
+            <p class="eyebrow">PC CLIENT REQUIRED</p>
+            <h1>スマホを、そのまま PC のキーボード＆トラックパッドに。</h1>
+            <p class="lead">
+              スマホ側はアプリのインストール不要。PC に常駐クライアントを起動して QR コードをスマホのカメラで読み取るだけで、日本語・多言語入力、トラックパッド、ファイル共有が使えます。
+            </p>
+
+            <div class="hero-actions">
+              <a
+                class="primary-btn link-btn"
+                href="https://github.com/labeixna/PhoneKey/releases/latest"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                PC クライアントをダウンロード (GitHub)
+              </a>
+              <a
+                class="secondary-btn link-btn"
+                href="https://github.com/labeixna/PhoneKey"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub リポジトリを見る
+              </a>
+            </div>
+
+            <div class="os-grid">
+              <a
+                class="os-card"
+                href="https://github.com/labeixna/PhoneKey/releases/latest"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <div class="os-title">macOS</div>
+                <p class="os-desc">Apple Silicon / Intel<br />アクセシビリティ許可で全アプリ入力対応</p>
+                <span class="os-badge">ダウンロード →</span>
+              </a>
+              <a
+                class="os-card"
+                href="https://github.com/labeixna/PhoneKey/releases/latest"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <div class="os-title">Windows</div>
+                <p class="os-desc">Windows 10 / 11<br />Unicode 直接入力・マウス操作対応</p>
+                <span class="os-badge">ダウンロード →</span>
+              </a>
+              <a
+                class="os-card"
+                href="https://github.com/labeixna/PhoneKey/releases/latest"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <div class="os-title">Linux</div>
+                <p class="os-desc">X11 / Wayland<br />軽量ネイティブバイナリ</p>
+                <span class="os-badge">ダウンロード →</span>
+              </a>
+            </div>
+          </section>
+
+          <section class="steps-card card">
+            <h2>接続手順</h2>
+            <ol class="step-list">
+              <li>
+                <strong>PC クライアントを起動</strong>
+                <span>メニューバー / システムトレイのアイコンをクリックすると接続用 QR コードが表示されます。（macOS で「壊れている」と出た場合は <code>xattr -cr /Applications/PhoneKey.app</code> を 1 回実行してください）</span>
+              </li>
+              <li>
+                <strong>スマホのカメラで QR を読み取る</strong>
+                <span>この URL がスマホのブラウザで自動的に開き、暗号化（E2EE）された状態で PC と接続されます。</span>
+              </li>
+              <li>
+                <strong>そのまま入力＆操作</strong>
+                <span>フリック入力・音声入力・絵文字・トラックパッド・写真送信がリアルタイムに PC へ反映されます。</span>
+              </li>
+            </ol>
+            <div class="relay-url-box">
+              <span class="relay-label">このブラウザ版の URL（PC クライアント設定用）</span>
+              <div class="relay-row">
+                <code id="pc-current-url"></code>
+                <button id="btn-copy-origin" class="pill-btn" type="button">コピー</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- ==================== MOBILE CONNECT VIEW ==================== -->
+      <main id="view-connect" class="view hidden">
+        <div class="connect-container">
+          <header class="compact-header">
+            <div class="brand-mark">
+              <span class="brand-dot"></span>
+              <span class="brand-name">PhoneKey</span>
+            </div>
+            <button id="btn-switch-to-pc" class="ghost-btn" type="button">PC 案内</button>
+          </header>
+
+          <section class="card connect-card">
+            <h1>PC と接続</h1>
+            <p class="muted">
+              PC クライアントに表示された QR コードを読み取ってください。<br />
+              ※ iPhone / Android の標準カメラで QR を読み取ると自動で接続されます。
+            </p>
+
+            <div class="scanner-wrap hidden" id="scanner-wrap">
+              <video id="qr-video" playsinline muted></video>
+              <canvas id="qr-scan-canvas" class="hidden"></canvas>
+              <div class="scanner-frame"></div>
+              <button id="btn-stop-scan" class="pill-btn scanner-close" type="button">閉じる</button>
+            </div>
+
+            <button id="btn-start-scan" class="primary-btn full-width" type="button">
+              カメラで QR コードを読み取る
+            </button>
+            <p id="scan-status" class="status-hint hidden"></p>
+
+            <div id="connect-error" class="error-banner hidden"></div>
+          </section>
+        </div>
+      </main>
+
+      <!-- ==================== MOBILE CONTROLLER VIEW ==================== -->
+      <main id="view-controller" class="view hidden">
+        <header class="ctrl-header">
+          <div class="ctrl-status">
+            <span id="conn-dot" class="status-dot connecting"></span>
+            <div class="ctrl-titles">
+              <span id="pc-name-label" class="ctrl-pc-name">接続中...</span>
+              <span id="conn-sub-label" class="ctrl-sub">Wi-Fi 中継</span>
+            </div>
+          </div>
+          <div class="ctrl-actions">
+            <span id="e2ee-badge" class="e2ee-badge hidden" title="エンドツーエンド暗号化">E2EE</span>
+            <button id="btn-mode-toggle" class="chip-btn" type="button" title="入力モード切替">
+              リアルタイム
+            </button>
+            <button id="btn-disconnect" class="icon-btn" type="button" title="切断">✕</button>
+          </div>
+        </header>
+
+        <!-- Input card -->
+        <section class="input-card card" id="input-card">
+          <textarea
+            id="text-input"
+            rows="2"
+            placeholder="ここをタップして入力（フリック・音声・絵文字）..."
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+          ></textarea>
+          <div class="input-card-footer">
+            <button id="btn-clear-input" class="text-btn" type="button">クリア</button>
+            <div class="input-card-right">
+              <button id="btn-sync-field" class="text-btn" type="button">PCから取得</button>
+              <button id="btn-bulk-send" class="pill-btn accent hidden" type="button">送信</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Special key bar -->
+        <section class="keybar" id="keybar" aria-label="特殊キー">
+          <button class="key-btn" data-key="backspace" type="button">⌫</button>
+          <button class="key-btn" data-key="enter" type="button">↵</button>
+          <button class="key-btn" data-key="tab" type="button">Tab</button>
+          <button class="key-btn" data-key="escape" type="button">Esc</button>
+          <button class="key-btn" data-key="arrow_left" type="button">←</button>
+          <button class="key-btn" data-key="arrow_down" type="button">↓</button>
+          <button class="key-btn" data-key="arrow_up" type="button">↑</button>
+          <button class="key-btn" data-key="arrow_right" type="button">→</button>
+          <button class="key-btn" data-shortcut="c" type="button">コピー</button>
+          <button class="key-btn" data-shortcut="v" type="button">貼付</button>
+          <button class="key-btn" data-shortcut="z" type="button">戻す</button>
+          <button class="key-btn" data-shortcut="a" type="button">全選択</button>
+        </section>
+
+        <!-- Trackpad -->
+        <section class="trackpad-wrap" id="trackpad-wrap">
+          <div id="trackpad" class="trackpad">
+            <span class="trackpad-hint">
+              1本指: 移動 / タップ: クリック / 2本指: スクロール・右クリック / 3本指: ジェスチャー
+            </span>
+          </div>
+        </section>
+
+        <!-- Expandable panels (Sensitivity / Share) -->
+        <section id="panel-sensitivity" class="drawer-panel card hidden">
+          <div class="panel-header">
+            <span>トラックパッド感度</span>
+            <span id="sensitivity-value" class="muted">1.6×</span>
+          </div>
+          <input id="sensitivity-slider" type="range" min="0.5" max="3.5" step="0.1" value="1.6" />
+          <div class="panel-header" style="margin-top: 10px">
+            <span>スクロール速度</span>
+            <span id="scroll-value" class="muted">1.0×</span>
+          </div>
+          <input id="scroll-slider" type="range" min="0.3" max="3.0" step="0.1" value="1.0" />
+        </section>
+
+        <section id="panel-share" class="drawer-panel card hidden">
+          <div class="panel-header">
+            <span>ファイル・クリップボード共有</span>
+            <button id="btn-close-share" class="text-btn" type="button">閉じる</button>
+          </div>
+          <div class="share-section">
+            <div class="share-row">
+              <select id="file-mode-select" class="select-input">
+                <option value="save">PC に保存</option>
+                <option value="copy">保存＋コピー</option>
+                <option value="paste">保存＋貼り付け</option>
+              </select>
+              <label class="pill-btn accent file-pick-label">
+                写真・ファイル送信
+                <input id="file-input" type="file" class="hidden" />
+              </label>
+            </div>
+            <div id="transfer-progress-wrap" class="progress-wrap hidden">
+              <div class="progress-bar"><div id="transfer-progress-fill"></div></div>
+              <span id="transfer-progress-text" class="muted"></span>
+            </div>
+          </div>
+
+          <div class="share-section">
+            <div class="share-row">
+              <button id="btn-clip-send" class="secondary-btn flex-1" type="button">
+                クリップボードを PC へ送る
+              </button>
+              <button id="btn-clip-get" class="secondary-btn flex-1" type="button">
+                PC から受け取る
+              </button>
+            </div>
+            <div id="clipboard-result" class="clip-result hidden"></div>
+          </div>
+        </section>
+
+        <!-- Bottom bar -->
+        <footer class="bottom-bar" id="bottom-bar">
+          <button id="btn-toggle-sensitivity" class="bar-btn" type="button">感度</button>
+          <div class="mouse-btns">
+            <button id="btn-mouse-left" class="bar-btn" type="button">L</button>
+            <button id="btn-mouse-drag" class="bar-btn" type="button">ドラッグ</button>
+            <button id="btn-mouse-right" class="bar-btn" type="button">R</button>
+          </div>
+          <button id="btn-toggle-share" class="bar-btn" type="button">共有</button>
+          <button id="btn-focus-keyboard" class="bar-btn accent-outline" type="button">⌨</button>
+        </footer>
+      </main>
+
+      <div id="toast" class="toast hidden"></div>
+    </div>
+
+    <script src="/jsQR.js"></script>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

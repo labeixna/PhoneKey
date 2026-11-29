@@ -1,0 +1,37 @@
+[package]
+name = "phone-keyboard-desktop"
+version = "0.1.0"
+description = "Phone Keyboard desktop receiver"
+edition = "2021"
+
+[lib]
+name = "phone_keyboard_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+cc = "1"
+
+[dependencies]
+tauri = { version = "2", features = ["macos-private-api", "tray-icon", "image-png"] }
+tauri-plugin-positioner = { version = "2", features = ["tray-icon"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
+futures-util = "0.3"
+unicode-segmentation = "1"
+local-ip-address = "0.6"
+rand = "0.9"
+hostname = "0.4"
+aes-gcm = "0.10"
+base64 = "0.22"
+dirs = "6"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+window-vibrancy = "0.8"
+
+[target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
+enigo = "0.3"
+arboard = "3"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }

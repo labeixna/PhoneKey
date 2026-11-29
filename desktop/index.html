@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PhoneKey</title>
+  </head>
+  <body>
+    <div class="popover">
+      <header class="popover-header">
+        <div class="brand">
+          <span id="status-dot" class="dot dot-idle"></span>
+          <span class="title">PhoneKey</span>
+        </div>
+        <span id="status-text" class="status-label">待機中</span>
+      </header>
+
+      <div id="accessibility-banner" class="alert hidden">
+        <div class="alert-copy">
+          <strong>アクセシビリティ許可が必要</strong>
+        </div>
+        <button id="btn-open-accessibility" class="pill-btn">設定</button>
+      </div>
+
+      <section class="qr-section">
+        <div class="qr-frame">
+          <canvas id="qr-canvas"></canvas>
+        </div>
+        <div id="device-caption" class="caption">スマホのカメラで読み取って接続</div>
+        <div class="qr-meta">
+          <span id="relay-status" class="relay-status">ローカル待機中</span>
+          <button id="btn-regen" class="mini-link" type="button">QR更新</button>
+        </div>
+      </section>
+
+      <div class="relay-row">
+        <input
+          id="relay-url-input"
+          type="url"
+          class="relay-input"
+          placeholder="ブラウザ版 URL (https://...)"
+          spellcheck="false"
+        />
+        <button id="btn-save-relay" class="pill-btn" type="button">保存</button>
+      </div>
+
+      <div class="separator"></div>
+
+      <label class="row toggle-row">
+        <span class="row-label">変換中もリアルタイム反映</span>
+        <span class="switch">
+          <input type="checkbox" id="toggle-realtime" checked />
+          <span class="slider"></span>
+        </span>
+      </label>
+
+      <div class="separator"></div>
+
+      <button id="btn-quit" class="menu-row">
+        <span>PhoneKey を終了</span>
+        <span class="shortcut">⌘Q</span>
+      </button>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

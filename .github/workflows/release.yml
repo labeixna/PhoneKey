@@ -1,0 +1,127 @@
+name: Release Desktop Clients
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prepare-release:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - name: Determine release tag
+        id: meta
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            TAG="v0.1.0"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          if ! gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "PhoneKey ${TAG}" \
+              --notes $'PhoneKey PC クライアント（macOS / Windows / Linux）\n\n- **ブラウザ版 URL**: https://phonekey.pages.dev\n- **macOS (Apple Silicon / Intel 両対応)**: `PhoneKey-macOS.dmg`\n- **Windows**: `PhoneKey-Windows.exe`\n- **Linux**: `PhoneKey-Linux.AppImage`\n\n> **macOS 初回起動時の注意**: 未署名ビルドのため「壊れているため開けません」と表示された場合は、`PhoneKey.app` を `アプリケーション` フォルダに入れたあとターミナルで `xattr -cr /Applications/PhoneKey.app` を 1 回実行してから開いてください。'
+          fi
+
+  build:
+    needs: prepare-release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: macos
+            platform: macos-latest
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
+          - id: windows
+            platform: windows-latest
+            targets: ""
+          - id: linux
+            platform: ubuntu-22.04
+            targets: ""
+
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.targets }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./desktop/src-tauri -> target"
+
+      - name: Install Linux dependencies
+        if: matrix.id == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libxdo-dev \
+            libxtst-dev \
+            libxcb-shape0-dev \
+            libxcb-xfixes0-dev
+
+      - name: Install desktop frontend dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Build Tauri app
+        working-directory: desktop
+        env:
+          PK_RELAY_URL: https://phonekey.pages.dev
+        shell: bash
+        run: |
+          case "${{ matrix.id }}" in
+            macos)
+              npx tauri build --target universal-apple-darwin --bundles dmg
+              ;;
+            windows)
+              npx tauri build --bundles nsis
+              ;;
+            linux)
+              npx tauri build --bundles appimage
+              ;;
+          esac
+
+      - name: Rename and upload release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare-release.outputs.tag }}
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          case "${{ matrix.id }}" in
+            macos)
+              cp desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg release-assets/PhoneKey-macOS.dmg
+              ;;
+            windows)
+              cp desktop/src-tauri/target/release/bundle/nsis/*-setup.exe release-assets/PhoneKey-Windows.exe
+              ;;
+            linux)
+              cp desktop/src-tauri/target/release/bundle/appimage/*.AppImage release-assets/PhoneKey-Linux.AppImage
+              ;;
+          esac
+          gh release upload "$TAG" release-assets/* --repo "${GITHUB_REPOSITORY}" --clobber
